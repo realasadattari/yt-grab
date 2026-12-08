@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0f1115">
+<title>YT Grab</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;padding:24px 18px;background:#0f1115;color:#e6e6e6;
+       font-family:system-ui,sans-serif;max-width:520px;margin:0 auto}
+  h1{font-size:22px;margin:0 0 4px}
+  .sub{color:#8b93a3;font-size:14px;margin:0 0 18px}
+  input,select,button{font-size:16px;border-radius:10px;border:1px solid #2a303c;
+       background:#161a22;color:#e6e6e6;padding:13px}
+  input{width:100%;margin-bottom:10px}
+  .row{display:flex;gap:8px}
+  select{width:110px}
+  button{flex:1;background:#1f6feb;border-color:#1f6feb;color:#fff;font-weight:600}
+  button:disabled{opacity:.55}
+  #status{margin-top:14px;font-size:14px;color:#8ce99a;word-break:break-word}
+  #status.err{color:#ff8b8b}
+</style>
+</head>
+<body>
+<h1>YT Grab</h1>
+<p class="sub">Link paste karo, Download dabao. Video phone mein save hogi.</p>
+<input id="url" type="url" inputmode="url" placeholder="https://youtu.be/..." autocomplete="off" autocapitalize="off">
+<div class="row">
+  <select id="q"><option value="480">480p</option><option value="720">720p</option></select>
+  <button id="go">Download</button>
+</div>
+<div id="status"></div>
+<script>
+const btn = document.getElementById('go'), st = document.getElementById('status');
+btn.onclick = async () => {
+  const url = document.getElementById('url').value.trim();
+  if (!url) { st.textContent = 'Pehle link daalo'; return; }
+  btn.disabled = true; st.className = ''; st.textContent = 'Kaam ho raha hai… 30–90 sec';
+  try {
+    const r = await fetch('/api/download?url=' + encodeURIComponent(url) + '&q=' + document.getElementById('q').value);
+    if (!r.ok) { st.className = 'err'; st.textContent = await r.text(); btn.disabled = false; return; }
+    const blob = await r.blob();
+    const cd = r.headers.get('content-disposition') || '';
+    const m = cd.match(/filename\*?=(?:UTF-8'')?"?([^";]+)"?/i);
+    const name = m ? decodeURIComponent(m[1]) : 'video.mp4';
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+    st.textContent = 'Save ho gaya: ' + name;
+  } catch (e) { st.className = 'err'; st.textContent = 'Network error: ' + e.message; }
+  btn.disabled = false;
+};
+</script>
+</body>
+</html>
